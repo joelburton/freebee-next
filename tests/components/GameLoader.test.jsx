@@ -80,7 +80,7 @@ describe("GameLoader", () => {
     expect(url).toBe("/api/games");
     expect(opts.method).toBe("POST");
     const body = JSON.parse(opts.body);
-    expect(body.timerMode).toBe("up");
+    expect(body.timerMode).toBe("none");
     expect(body.letters).toBeUndefined();
   });
 
@@ -122,7 +122,7 @@ describe("GameLoader", () => {
     const user = userEvent.setup();
     render(<GameLoader />);
     const newGameCard = within(
-      screen.getByRole("region", { name: /New game/i }),
+      screen.getByRole("tabpanel", { name: "Play solo" }),
     );
     await user.type(newGameCard.getByPlaceholderText("A"), "R");
     await user.type(newGameCard.getByPlaceholderText("BCDEFG"), "BDEINT");
@@ -143,7 +143,7 @@ describe("GameLoader", () => {
     const user = userEvent.setup();
     render(<GameLoader />);
     const newGameCard = within(
-      screen.getByRole("region", { name: /New game/i }),
+      screen.getByRole("tabpanel", { name: "Play solo" }),
     );
     const go = newGameCard.getByRole("button", {
       name: /Start with chosen letters/i,
@@ -160,7 +160,7 @@ describe("GameLoader", () => {
     const user = userEvent.setup();
     render(<GameLoader />);
     const newGameCard = within(
-      screen.getByRole("region", { name: /New game/i }),
+      screen.getByRole("tabpanel", { name: "Play solo" }),
     );
     await user.click(newGameCard.getByRole("radio", { name: /Countdown/ }));
     const countdownInput = newGameCard.getByLabelText("Countdown duration");
@@ -231,7 +231,7 @@ describe("GameLoader", () => {
     expect(container.querySelector(".is-blurred")).toBeNull();
   });
 
-  it("resuming an ended game does not pause/blur (and shows Game ended)", async () => {
+  it("resuming an ended game does not pause/blur (and shows New board action)", async () => {
     window.localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({ gameId: "g1", elapsed: 30 }),
@@ -252,9 +252,9 @@ describe("GameLoader", () => {
     const user = userEvent.setup();
     const { container } = render(<GameLoader />);
     await user.click(await screen.findByRole("button", { name: /Resume saved game/i }));
-    expect(
-      await screen.findByRole("button", { name: /Game ended/i }),
-    ).toBeDisabled();
+    // Ended games show New board / New setup, not End game.
+    await screen.findByRole("button", { name: /New board/i });
+    expect(screen.queryByRole("button", { name: /End game/i })).toBeNull();
     expect(container.querySelector(".is-blurred")).toBeNull();
   });
 
@@ -330,9 +330,31 @@ describe("GameLoader", () => {
   });
 });
 
-describe("GameLoader · Play with friends card", () => {
-  it("disables Start until a name is entered", () => {
+describe("GameLoader · Play with friends tab", () => {
+  // The tabs default to "Play solo"; each test below opens the multi tab.
+  async function openMultiTab(user) {
+    await user.click(screen.getByRole("tab", { name: "Play with friends" }));
+  }
+
+  it("solo tab shows by default; multi controls aren't rendered", () => {
     render(<GameLoader />);
+    expect(
+      screen.getByRole("tabpanel", { name: "Play solo" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("tabpanel", { name: "Play with friends" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: /Start multiplayer with random letters/i,
+      }),
+    ).toBeNull();
+  });
+
+  it("disables Start until a name is entered", async () => {
+    const user = userEvent.setup();
+    render(<GameLoader />);
+    await openMultiTab(user);
     const start = screen.getByRole("button", {
       name: /Start multiplayer with random letters/i,
     });
@@ -357,9 +379,8 @@ describe("GameLoader · Play with friends card", () => {
     ]);
     const user = userEvent.setup();
     render(<GameLoader />);
-    // Find the multi card's name field by label.
-    const nameInputs = screen.getAllByPlaceholderText("Name");
-    await user.type(nameInputs[nameInputs.length - 1], "Joel");
+    await openMultiTab(user);
+    await user.type(screen.getByPlaceholderText("Name"), "Joel");
     await user.click(
       screen.getByRole("button", {
         name: /Start multiplayer with random letters/i,
@@ -370,28 +391,37 @@ describe("GameLoader · Play with friends card", () => {
     expect(url).toBe("/api/games");
     const body = JSON.parse(opts.body);
     expect(body.playerName).toBe("Joel");
-    expect(body.timerMode).toBe("up");
+    expect(body.timerMode).toBe("none");
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/g/g1"));
-    // Saved {gameId, playerId} for reconnect.
     const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
     expect(stored).toEqual({ gameId: "g1", playerId: "host-1" });
   });
 
-  it("Start (custom) requires both name and letters", async () => {
+  it("name field label is marked required (red) when empty, normal once filled", async () => {
+    const user = userEvent.setup();
     render(<GameLoader />);
+    await openMultiTab(user);
+    const nameInput = screen.getByPlaceholderText("Name");
+    expect(nameInput.closest("label").classList.contains("is-required-empty"))
+      .toBe(true);
+    expect(nameInput).toBeRequired();
+    await user.type(nameInput, "Joel");
+    expect(nameInput.closest("label").classList.contains("is-required-empty"))
+      .toBe(false);
+  });
+
+  it("Start (custom) requires both name and letters", async () => {
+    const user = userEvent.setup();
+    render(<GameLoader />);
+    await openMultiTab(user);
     const start = screen.getByRole("button", {
       name: /Start multiplayer with chosen letters/i,
     });
     expect(start).toBeDisabled();
-    const user = userEvent.setup();
-    const nameInputs = screen.getAllByPlaceholderText("Name");
-    await user.type(nameInputs[nameInputs.length - 1], "Joel");
+    await user.type(screen.getByPlaceholderText("Name"), "Joel");
     expect(start).toBeDisabled(); // letters still missing
-    // Multi card's center input is the second "A" placeholder
-    const centers = screen.getAllByPlaceholderText("A");
-    const outers = screen.getAllByPlaceholderText("BCDEFG");
-    await user.type(centers[1], "R");
-    await user.type(outers[1], "BDEINT");
+    await user.type(screen.getByPlaceholderText("A"), "R");
+    await user.type(screen.getByPlaceholderText("BCDEFG"), "BDEINT");
     expect(start).not.toBeDisabled();
   });
 });

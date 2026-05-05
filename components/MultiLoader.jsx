@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Game from "./Game";
 import {
@@ -204,11 +205,21 @@ export default function MultiLoader({ gameId }) {
     return <div className="App-loading">Loading game…</div>;
   }
 
+  // Reused at the top of every non-game view (join / lobby / blocked).
+  const siteHeader = (
+    <header className="App-header">
+      <h1>
+        <Link href="/">Freebee</Link>
+      </h1>
+    </header>
+  );
+
   // Not yet joined.
   if (!playerId) {
     if (game.state !== "lobby") {
       return (
         <div className="App-start">
+          {siteHeader}
           <section className="App-card">
             <h2 className="App-card-title">Game already started</h2>
             <p>
@@ -227,6 +238,7 @@ export default function MultiLoader({ gameId }) {
     }
     return (
       <div className="App-start">
+        {siteHeader}
         <section className="App-card">
           <h2 className="App-card-title">Join game</h2>
           <p className="App-multi-roster-summary">
@@ -266,6 +278,7 @@ export default function MultiLoader({ gameId }) {
     const isHost = game.hostId === playerId;
     return (
       <div className="App-start">
+        {siteHeader}
         <section className="App-card App-card-lobby">
           <h2 className="App-card-title">Lobby</h2>
           <ul className="App-lobby-roster">

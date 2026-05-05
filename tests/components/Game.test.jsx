@@ -477,6 +477,22 @@ describe("Game interactions", () => {
     expect(screen.getByText("R")).toBeInTheDocument();
   });
 
+  it("Shuffle still works after the game has ended", async () => {
+    mockServer({ end: { ended: true, revealList: [], found: [], score: 0 } });
+    const user = userEvent.setup();
+    render(<Game game={mockGame} />);
+    await user.click(screen.getByRole("button", { name: /End game/i }));
+    // Game is now ended (locked); Shuffle should still be enabled.
+    const shuffle = screen.getByRole("button", { name: /Shuffle/i });
+    expect(shuffle).not.toBeDisabled();
+    await user.click(shuffle);
+    // All seven letters still rendered.
+    for (const c of "BDEINT") {
+      expect(screen.getByText(c)).toBeInTheDocument();
+    }
+    expect(screen.getByText("R")).toBeInTheDocument();
+  });
+
   it("renders an initial Time stat at 0:00", () => {
     setup();
     expect(screen.getByText("Time")).toBeInTheDocument();
@@ -519,11 +535,13 @@ describe("Game interactions", () => {
     render(
       <Game game={{ ...mockGame, timerMode: "down", countdownSeconds: 0 }} />,
     );
-    expect(
-      await screen.findByRole("button", { name: /Game ended/i }),
-    ).toBeDisabled();
+    // Once ended, End-game button disappears and New board / New setup take its place.
+    await screen.findByRole("button", { name: /New board/i });
+    expect(screen.queryByRole("button", { name: /End game/i })).toBeNull();
     expect(screen.getByText(/Time's up/)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Type or click")).toBeDisabled();
+    // Once ended the placeholder is dropped (the input is locked, so
+    // "Type or click" was misleading); find the input by role instead.
+    expect(screen.getByRole("textbox")).toBeDisabled();
     expect(global.fetch).toHaveBeenCalledWith(
       "/api/games/g1/end",
       expect.objectContaining({ method: "POST" }),
@@ -540,18 +558,26 @@ describe("Game interactions", () => {
       },
     });
     const { user, input, container } = setup();
-    expect(container.querySelectorAll(".WordList li")).toHaveLength(0);
+    // Empty state renders one placeholder <li> ("No words yet") so the
+    // box height stays constant.
+    expect(
+      container.querySelectorAll(".WordList li:not(.WordList-empty)"),
+    ).toHaveLength(0);
     await user.click(screen.getByRole("button", { name: /End game/i }));
     await screen.findByText("tribe");
-    const items = container.querySelectorAll(".WordList li");
+    const items = container.querySelectorAll(
+      ".WordList li:not(.WordList-empty)",
+    );
     expect(items).toHaveLength(4);
     expect(input).toBeDisabled();
+    // After ending: action bar swaps from End-game to New-board / New-setup.
+    expect(screen.queryByRole("button", { name: /End game/i })).toBeNull();
     expect(
-      screen.getByRole("button", { name: /Game ended/i }),
-    ).toBeDisabled();
+      screen.getByRole("button", { name: /New board/i }),
+    ).toBeInTheDocument();
   });
 
-  it("New board / New setup are disabled until End game is clicked", async () => {
+  it("action bar swaps End game ⇄ New board / New setup based on game state", async () => {
     mockServer({ end: { ended: true, revealList: [], found: [], score: 0 } });
     const onNewGame = vi.fn();
     const onResetSetup = vi.fn();
@@ -563,13 +589,21 @@ describe("Game interactions", () => {
         onResetSetup={onResetSetup}
       />,
     );
-    const newBoard = screen.getByRole("button", { name: /New board/i });
-    const newSetup = screen.getByRole("button", { name: /New setup/i });
-    expect(newBoard).toBeDisabled();
-    expect(newSetup).toBeDisabled();
+    // While playing: only End game is visible.
+    expect(
+      screen.getByRole("button", { name: /End game/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /New board/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /New setup/i })).toBeNull();
+
     await user.click(screen.getByRole("button", { name: /End game/i }));
-    expect(newBoard).not.toBeDisabled();
-    expect(newSetup).not.toBeDisabled();
+
+    // After ending: End game gone, New board / New setup appear.
+    expect(screen.queryByRole("button", { name: /End game/i })).toBeNull();
+    const newBoard = await screen.findByRole("button", {
+      name: /New board/i,
+    });
+    const newSetup = screen.getByRole("button", { name: /New setup/i });
     await user.click(newBoard);
     expect(onNewGame).toHaveBeenCalledTimes(1);
     await user.click(newSetup);

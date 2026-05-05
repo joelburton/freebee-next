@@ -419,7 +419,7 @@ describe("Server-authoritative timer", () => {
     expect(data.elapsed).toBe(12);
   });
 
-  it("timerMode='none' leaves elapsed at 0 and starts paused", async () => {
+  it("timerMode='none' leaves elapsed at 0 but starts unpaused (game is playable)", async () => {
     const create = await CREATE(
       jsonReq("http://localhost/api/games", { timerMode: "none" }),
     );
@@ -427,7 +427,25 @@ describe("Server-authoritative timer", () => {
     vi.advanceTimersByTime(60000);
     const data = await (await get(gameId)).json();
     expect(data.elapsed).toBe(0);
-    expect(data.paused).toBe(true);
+    expect(data.paused).toBe(false);
+  });
+
+  it("multi started with timerMode='none' transitions active and unpaused", async () => {
+    const create = await CREATE(
+      jsonReq("http://localhost/api/games", {
+        playerName: "Joel",
+        timerMode: "none",
+      }),
+    );
+    const { gameId, playerId } = await create.json();
+    const res = await START(
+      jsonReq(`http://localhost/api/games/${gameId}/start`, { playerId }),
+      { params: Promise.resolve({ id: gameId }) },
+    );
+    const data = await res.json();
+    expect(data.state).toBe("active");
+    expect(data.paused).toBe(false);
+    expect(data.elapsed).toBe(0);
   });
 });
 

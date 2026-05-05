@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { shuffle } from "lodash";
 import Letters from "./Letters";
 import Feedback from "./Feedback";
@@ -77,6 +78,16 @@ export default function Game({
   const chatRef = useRef(null);
   const submitting = useRef(false);
   const togglingPause = useRef(false);
+  // Pagination state surfaced from <WordList> via its onPagination prop;
+  // we render the controls ourselves on the action bar.
+  const [wordPagination, setWordPagination] = useState({
+    page: 0,
+    totalPages: 1,
+    setPage: () => {},
+  });
+  // Phone-only: the word list is a popover toggled by a floating button.
+  // CSS hides the toggle and inlines the list above the phone breakpoint.
+  const [wordListOpen, setWordListOpen] = useState(false);
 
   const bonusSet = useMemo(() => new Set(bonusFound), [bonusFound]);
   // word → hex color, derived from foundBy + the player roster. Empty in
@@ -244,7 +255,16 @@ export default function Game({
     if (locked || !word) return;
     tryWord(word);
     setWord("");
-    inputRef.current?.focus();
+    // On touch devices we deliberately skip refocusing the input —
+    // focusing it pops up the soft keyboard, and touch users are most
+    // likely entering letters via the on-screen hex buttons. On desktop
+    // (mouse/keyboard), restore focus so they can keep typing or tab.
+    if (
+      typeof window !== "undefined" &&
+      !window.matchMedia?.("(pointer: coarse)").matches
+    ) {
+      inputRef.current?.focus();
+    }
   }
 
   // Tab from the word input pops chat open (or just refocuses if already
@@ -279,6 +299,11 @@ export default function Game({
   return (
     <div className="Game">
       <div className="Game-board">
+        <header className="Game-title">
+          <h1>
+            <Link href="/">Freebee</Link>
+          </h1>
+        </header>
         <form
           className={`Game-form${locked ? " is-locked" : ""}${
             paused && !displayEnded ? " is-blurred" : ""
@@ -296,7 +321,7 @@ export default function Game({
                 autoFocus
                 spellCheck={false}
                 autoComplete="off"
-                placeholder="Type or click"
+                placeholder={displayEnded ? "Game over" : "Type or click"}
                 disabled={locked}
               />
               <div className="WordInput-overlay" aria-hidden="true">
@@ -325,6 +350,7 @@ export default function Game({
               className="Action"
               onClick={handleDelete}
               onMouseDown={(e) => e.preventDefault()}
+              disabled={locked}
             >
               Delete
             </button>
@@ -338,7 +364,7 @@ export default function Game({
             >
               ⟲
             </button>
-            <button type="submit" className="Action">
+            <button type="submit" className="Action" disabled={locked}>
               Enter
             </button>
           </div>
@@ -362,6 +388,7 @@ export default function Game({
             ))}
           </ul>
         )}
+        <RankBar score={score} total={game.total} />
         <div className="Game-stats">
           <div className="Stat">
             <div className="Stat-label">Score</div>
@@ -396,44 +423,105 @@ export default function Game({
             </div>
           </div>
         </div>
-        <div className="Game-side-bar">
-          <div className="Game-side-bar-group">
-            <button
-              type="button"
-              className="Side-button"
-              onClick={onNewGame}
-              disabled={!displayEnded}
-            >
-              New board
-            </button>
-            <button
-              type="button"
-              className="Side-button"
-              onClick={onResetSetup}
-              disabled={!displayEnded}
-            >
-              New setup
-            </button>
-          </div>
+        <div
+          className={`Game-wordlist${
+            wordListOpen ? " is-open" : ""
+          }${paused && !displayEnded ? " is-blurred" : ""}`}
+        >
           <button
             type="button"
-            className="Side-button"
-            onClick={handleEndClick}
-            disabled={displayEnded}
+            className="Game-wordlist-close"
+            onClick={() => setWordListOpen(false)}
+            aria-label="Close word list"
           >
-            {displayEnded ? "Game ended" : "End game"}
+            ×
           </button>
-        </div>
-        <RankBar score={score} total={game.total} />
-        <div
-          className={`Game-wordlist${paused && !displayEnded ? " is-blurred" : ""}`}
-        >
           <WordList
             found={found}
             all={displayEnded ? revealList : null}
             bonusSet={bonusSet}
             wordColors={wordColors}
+            showNav={false}
+            onPagination={setWordPagination}
           />
+        </div>
+        <div className="Game-side-bar">
+          <div className="Game-side-bar-group">
+            {displayEnded ? (
+              <>
+                <button
+                  type="button"
+                  className="Side-button"
+                  onClick={onNewGame}
+                >
+                  New board
+                </button>
+                <button
+                  type="button"
+                  className="Side-button"
+                  onClick={onResetSetup}
+                >
+                  New setup
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="Side-button"
+                onClick={handleEndClick}
+              >
+                End game
+              </button>
+            )}
+          </div>
+          <div
+            className={`WordList-nav Game-side-bar-nav${
+              wordPagination.totalPages <= 1 ? " is-hidden" : ""
+            }`}
+            aria-hidden={wordPagination.totalPages <= 1}
+          >
+            <button
+              type="button"
+              className="WordList-nav-button"
+              onClick={() =>
+                wordPagination.setPage(wordPagination.page - 1)
+              }
+              disabled={
+                wordPagination.totalPages <= 1 || wordPagination.page === 0
+              }
+              aria-label="Previous page"
+            >
+              ‹
+            </button>
+            <span className="WordList-nav-page">
+              {wordPagination.page + 1} / {wordPagination.totalPages}
+            </span>
+            <button
+              type="button"
+              className="WordList-nav-button"
+              onClick={() =>
+                wordPagination.setPage(wordPagination.page + 1)
+              }
+              disabled={
+                wordPagination.totalPages <= 1 ||
+                wordPagination.page >= wordPagination.totalPages - 1
+              }
+              aria-label="Next page"
+            >
+              ›
+            </button>
+          </div>
+          {/* Phone-only via CSS: opens the word list popover. Hidden
+              on tablet+ where the word list is inline. */}
+          <button
+            type="button"
+            className="Game-wordlist-toggle"
+            onClick={() => setWordListOpen((o) => !o)}
+            aria-expanded={wordListOpen}
+            aria-label="Word list"
+          >
+            Words {found.length}/{game.words}
+          </button>
         </div>
       </aside>
       {playerId && (

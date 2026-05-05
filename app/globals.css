@@ -36,27 +36,59 @@ code {
 .App {
   max-width: 1080px;
   margin: 0 auto;
-  padding: 24px 20px 64px;
+  padding: 16px 20px 16px;
 }
 
+/* Page-level title shown above non-game views (home cards, lobby,
+   join). When the Game is rendered, it shows its own .Game-title in
+   the left pane instead. */
 .App-header {
   text-align: center;
-  margin-bottom: 32px;
+  margin-bottom: 20px;
 }
 
 .App-header h1 {
   margin: 0;
-  font-size: 40px;
+  font-size: 24px;
   font-weight: 800;
   letter-spacing: 0.04em;
 }
 
-.App-header p {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: 14px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+/* Home-only modifier: a bigger, more prominent title for the landing
+   page. Lobby/join keep the regular size. */
+.App-header-home h1 {
+  font-size: 44px;
+  letter-spacing: 0.06em;
+}
+
+.App-header h1 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.App-header h1 a:hover {
+  opacity: 0.7;
+}
+
+/* Title lives inside the game's left pane, above the input. */
+.Game-title {
+  text-align: center;
+}
+
+.Game-title h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.Game-title h1 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.Game-title h1 a:hover {
+  opacity: 0.7;
 }
 
 .App-start {
@@ -78,6 +110,58 @@ code {
   flex-direction: column;
   gap: 14px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+/* Tabbed card: tabs sit on top, body below with no gap, so the two
+   visually read as one card with a tabbed header. */
+.App-card-tabbed {
+  padding: 0;
+  overflow: hidden;
+}
+
+.App-card-body {
+  padding: 18px 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.App-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+}
+
+.App-tab {
+  flex: 1;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #555;
+  background: transparent;
+  border: 0;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.App-tab + .App-tab {
+  border-left: 1px solid var(--border);
+}
+
+.App-tab:hover:not(.is-active) {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.App-tab.is-active {
+  background: var(--accent);
+  color: #111;
+}
+
+/* Required-but-empty field gets a red label as a soft prompt. */
+.App-start-field.is-required-empty span {
+  color: #c62828;
 }
 
 .App-banner {
@@ -240,18 +324,19 @@ code {
   font-size: 16px;
   font-weight: 700;
   text-align: center;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  padding: 10px 12px;
+  padding: 10px 4px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: #fff;
   outline: none;
-  width: 56px;
+  width: 38px;
 }
 
 .App-start-field-wide input {
-  width: 200px;
+  width: 110px;
+  letter-spacing: 0.06em;
 }
 
 .App-start-field input:focus {
@@ -346,9 +431,8 @@ code {
   border: 1px solid var(--border);
   border-radius: 10px;
   display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .App-start-timer legend {
@@ -403,12 +487,21 @@ code {
 .Game {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 32px;
+  gap: 20px;
 }
 
 @media (min-width: 760px) {
+  /* Tablet: two-column layout, narrower side panel. */
   .Game {
-    grid-template-columns: 1fr 400px;
+    grid-template-columns: auto 380px;
+    justify-content: center;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Laptop+: wider side panel so the 5-col word list fits comfortably. */
+  .Game {
+    grid-template-columns: auto 600px;
   }
 }
 
@@ -416,14 +509,14 @@ code {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
+  gap: 12px;
 }
 
 .Game-form {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
+  gap: 12px;
   width: 100%;
 }
 
@@ -454,8 +547,8 @@ code {
 }
 
 .Form-wordInput::placeholder {
-  color: var(--muted);
-  -webkit-text-fill-color: var(--muted);
+  color: #b8b8b8;
+  -webkit-text-fill-color: #b8b8b8;
   opacity: 1;
 }
 
@@ -510,6 +603,14 @@ code {
   padding: 0;
   cursor: pointer;
   user-select: none;
+  /* `touch-action: manipulation` opts out of mobile's 300 ms double-tap-
+     zoom delay; without it, rapid letter tapping on phone feels laggy.
+     `-webkit-tap-highlight-color: transparent` removes the gray
+     rectangle iOS/Android paint over the button's bounding box on tap —
+     the clip-path hides the hex, but the tap highlight paints *outside*
+     the clip, leaking a rectangle into the gap between hexes. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: transform 80ms ease, filter 80ms ease;
 }
 
@@ -575,6 +676,18 @@ code {
   transform: translateY(1px);
 }
 
+.Action:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background: #fff;
+  border-color: var(--border);
+}
+
+.Action:disabled:hover {
+  background: #fff;
+  transform: none;
+}
+
 .Action-icon {
   width: 44px;
   height: 44px;
@@ -600,7 +713,7 @@ code {
 }
 
 .Feedback {
-  min-height: 32px;
+  min-height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -690,6 +803,19 @@ code {
 .Game-roster-player.is-offline,
 .App-lobby-player.is-offline {
   opacity: 0.45;
+}
+
+/* The toggle button + close button defaults are hidden; the
+   phone-popover media query at the END of the file (after the base
+   `.Game-wordlist` rule) flips them on. Putting those rules after
+   the base rule matters: source-order cascade — a phone `display:
+   none` *before* the base `display: flex` would lose. */
+.Game-wordlist-toggle {
+  display: none;
+}
+
+.Game-wordlist-close {
+  display: none;
 }
 
 /* ---------- Chat ---------- */
@@ -911,6 +1037,10 @@ code {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   white-space: nowrap;
+  /* Widest rank name is "Amazing" (7 chars). Lock the label width so
+     the rank track to its right doesn't shift when the title changes. */
+  min-width: 7ch;
+  display: inline-block;
 }
 
 .RankBar-track {
@@ -936,16 +1066,19 @@ code {
 }
 
 .Rank-dot {
-  width: 9px;
-  height: 9px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: #d6d6d6;
+  border: 1.5px solid #b8b8b8;
+  box-sizing: border-box;
   position: relative;
   z-index: 1;
 }
 
 .Rank-dot-achieved {
   background: var(--accent);
+  border-color: var(--accent-border);
 }
 
 .Rank-tooltip {
@@ -996,14 +1129,36 @@ code {
 }
 
 .WordList {
-  flex: 1;
   list-style: none;
   margin: 0;
   padding: 0;
-  column-count: 4;
-  column-gap: 12px;
+  /* DO NOT switch to `column-fill: balance`. The intended behavior is
+     "fill column 1 top to bottom, then move to column 2" — `auto` does
+     that, `balance` distributes items evenly. See CLAUDE.md "WordList
+     column layout" for context. The fixed height + locked row height
+     below give `auto` a definite boundary AND let JS calculate page
+     capacity = column-count × floor(height / row-height).
+
+     `--wl-row-height` is the *full* visual row height for an <li>
+     (content + padding + border), not just line-height — that's what
+     ColumnFill: auto uses to decide when to break a column. The
+     companion `height` is a clean multiple so columns fill exactly:
+     14 rows × 25px = 350px. If you adjust either, keep them in sync.
+
+     `column-count` varies by viewport: 3 on phone (in popover) and on
+     tablet, 5 on laptop+. The JS in WordList.jsx reads computed-style
+     values via ResizeObserver so capacity stays in sync automatically. */
+  column-count: 3;
+  column-gap: 14px;
   column-fill: auto;
-  min-height: 0;
+  height: 350px;
+  --wl-row-height: 25px;
+}
+
+@media (min-width: 1024px) {
+  .WordList {
+    column-count: 5;
+  }
 }
 
 .WordList-nav {
@@ -1013,6 +1168,13 @@ code {
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px solid #eee;
+  /* Reserved height: even when the nav is hidden (single page), the row
+     stays so the WordList box doesn't jump around as pages appear. */
+  min-height: 32px;
+}
+
+.WordList-nav.is-hidden {
+  visibility: hidden;
 }
 
 .WordList-nav-button {
@@ -1051,8 +1213,15 @@ code {
 }
 
 .WordList li {
+  /* `--wl-row-height` is the source of truth for row height. With
+     border-box, padding + border stay inside the declared height so
+     every li is exactly that tall — which is what makes the JS
+     pagination calc and `column-fill: auto` agree on capacity. */
+  box-sizing: border-box;
+  height: var(--wl-row-height);
   font-size: 14px;
-  padding: 4px 0;
+  line-height: 20px;
+  padding: 2px 0;
   border-bottom: 1px solid #f1f1f1;
   text-transform: capitalize;
   overflow: hidden;
@@ -1085,11 +1254,24 @@ code {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
 }
 
 .Game-side-bar-group {
   display: flex;
+  gap: 6px;
+}
+
+/* Inline pagination on the action bar (right side). It's the same
+   `.WordList-nav` chrome but without the top border / top margin since
+   it's not separating anything in this position. */
+.Game-side-bar-nav {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+  min-height: 0;
   gap: 6px;
 }
 
@@ -1099,18 +1281,18 @@ code {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--muted);
-  background: transparent;
-  border: 1px solid var(--border);
+  color: var(--fg);
+  background: #fff;
+  border: 1px solid #999;
   border-radius: 999px;
   padding: 4px 10px;
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
 .Side-button:hover:not(:disabled) {
   background: #f4f4f4;
-  color: var(--fg);
+  border-color: #555;
 }
 
 .Side-button:disabled {
@@ -1122,6 +1304,12 @@ code {
   pointer-events: none;
 }
 
+/* Shuffle stays interactive even when the form is locked (game ended /
+   paused). Just a UI rearrange; doesn't change rules. */
+.Game-form.is-locked .Action-icon {
+  pointer-events: auto;
+}
+
 .is-blurred {
   filter: blur(10px);
   pointer-events: none;
@@ -1130,12 +1318,230 @@ code {
 }
 
 .WordList-empty {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  /* Single placeholder <li> shown when the list is empty. Lives inside
+     the multi-column <ul>, so it just needs muted/italic styling. */
   color: var(--muted);
-  font-size: 13px;
   font-style: italic;
-  margin: 0;
+  text-transform: none;
+  border-bottom: 0;
+}
+
+/* ---------- Word list: phone popover ----------
+   These rules live at the end of the file ON PURPOSE. Source order
+   matters: if they appeared before the base `.Game-wordlist { display:
+   flex }` rule above, that rule would override `display: none` on phone
+   and the inline word list would still show alongside the popover.
+   Put new `.Game-wordlist` rules *after this section* with care. */
+
+@media (max-width: 759px) {
+  /* On phone, the inline word list disappears and is replaced by a
+     fixed-position popover (like the chat) toggled by the button. */
+  .Game-wordlist {
+    display: none;
+  }
+
+  .Game-wordlist.is-open {
+    display: block;
+    position: fixed;
+    inset: 60px 16px 100px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+    z-index: 99;
+    padding: 14px;
+    overflow: hidden;
+  }
+
+  /* Inside the popover, let the WordList fill the available height so
+     `column-fill: auto` has the popover's height to break against. */
+  .Game-wordlist.is-open .WordList {
+    height: 100%;
+  }
+
+  /* Inline toggle on the action bar, right-aligned next to End game.
+     The pagination nav is hidden on phone (the popover handles paging
+     internally if/when we add it), so this button takes its slot. */
+  .Game-side-bar-nav {
+    display: none;
+  }
+
+  .Game-wordlist-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--fg);
+    background: #fff;
+    border: 1px solid #999;
+    border-radius: 999px;
+    padding: 4px 10px;
+    cursor: pointer;
+  }
+
+  /* The word list isn't between the stats grid and the action bar on
+     phone (there's no inline list — it's a popover). Drop the
+     separator that would imply otherwise — both the stats's
+     bottom-border/padding/margin AND the action bar's top counterparts. */
+  .Game-stats {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .Game-side-bar {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .Game-wordlist.is-open .Game-wordlist-close {
+    display: inline-flex;
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    font-size: 22px;
+    line-height: 1;
+    background: none;
+    border: 0;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 4px 8px;
+  }
+}
+
+/* ---------- Mobile tweaks (vertical-space focused) ---------- */
+
+@media (max-width: 759px) {
+  /* Drop the in-game title on phone — it duplicates the page <title>
+     and we need every vertical pixel for the play surface. */
+  .Game-title {
+    display: none;
+  }
+
+  /* Game-form gap controls input/feedback ↔ hex ↔ actions. Setting it
+     to 0 closes the wasted space between the feedback strip and the
+     hex grid (and below the grid before the action row). The
+     input ↔ feedback gap inside Game-input keeps its default — feedback
+     should still breathe a bit below the input. */
+  .Game-form {
+    gap: 0;
+  }
+
+  /* Less internal padding on the input itself — desktop's 14px feels
+     bloated on phone where vertical space is at a premium. */
+  .Form-wordInput {
+    padding: 8px 12px;
+  }
+
+  /* Hex grid: another ~15% bigger (0.97 → 1.12). `zoom` reduces (or
+     enlarges) layout dimensions (unlike `transform: scale`).
+
+     The .Letters box is 320×320 with absolutely-positioned hexes; the
+     topmost hex sits at top: 37px inside it, so 37px of the box's top
+     is empty. Negative margin-top eats most of that dead space and
+     leaves a deliberate ~0.5em (~8px) gap between the feedback strip
+     and the visible top of the hex grid. Margin is scaled by `zoom`,
+     so -30 CSS-px ≈ -33.6 effective; the visible hex (top: 37 CSS-px ≈
+     41.4 effective) lands ~7.8 px below the bottom of .Game-input. */
+  .Letters {
+    zoom: 1.12;
+    margin-top: -30px;
+  }
+
+  /* Home page: collapse the vertical whitespace around the title and
+     between cards so the page fits without scrolling on small phones. */
+  .App {
+    padding-top: 4px;
+  }
+
+  .App-start {
+    margin-top: 0;
+    gap: 6px;
+  }
+
+  .App-header {
+    margin-bottom: 0;
+  }
+
+  .App-header-home h1 {
+    font-size: 32px;
+  }
+
+  /* Tighten the runway before the Timer fieldset: drop its top margin
+     and reduce the new-game card's body padding/gap. */
+  .App-start-timer {
+    margin-top: 0;
+    padding: 8px 12px;
+  }
+
+  .App-card-body {
+    padding: 12px 16px 14px;
+    gap: 8px;
+  }
+
+  /* On the game page, kill the bottom buffer (16px on .App + 20px
+     between Game rows) that was tipping the page just over the
+     viewport and adding a scroll. Also tighten the left/right padding
+     so the home cards and the game pane get closer to the screen
+     edge on small phones. */
+  .App {
+    padding-bottom: 0;
+    padding-left: 8px;
+    padding-right: 8px;
+    /* Vertically center whatever the page renders (home cards or the
+       Game grid) within the viewport. dvh accounts for Mobile Safari's
+       collapsing URL bar so the centering doesn't jump as the bar
+       shows/hides. */
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .App-card,
+  .App-card-body {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .Game {
+    gap: 12px;
+  }
+
+  /* Swap the rows so the side panel (rank/score/End-game) sits at the
+     top and the play surface (hex + Delete/Shuffle/Enter) sits at the
+     bottom. The play buttons get tapped most, and they're easier to
+     thumb-reach near the bottom of the screen. `order` on grid items
+     reorders without changing the JSX. */
+  .Game-side {
+    order: 1;
+    padding: 6px 10px;
+  }
+
+  .Game-board {
+    order: 2;
+  }
+
+  /* Reserve enough height to fully contain the .Feedback-message pill
+     so the hex grid does NOT shift down when feedback appears. The
+     pill is font-size: 14 × line-height ~1.2 (≈16.8) + 12 padding +
+     2 border ≈ 31 px, so 32 covers it with a hair to spare. (Desktop
+     uses 28 and shifts a few pixels — fine on a big screen, jarring
+     on phone where every shift is visible.) */
+  .Feedback {
+    min-height: 32px;
+  }
+
+  /* Strip the page's top padding so .Game-side (now order: 1, sitting
+     at the very top of the viewport) butts right up against the page
+     header. */
+  .App {
+    padding-top: 0;
+  }
 }

@@ -75,21 +75,28 @@ describe("WordList", () => {
     expect(rebind.classList.contains("WordList-unfound")).toBe(false);
   });
 
-  it("doesn't render pagination when words fit on one page", () => {
-    render(<WordList found={["a", "b", "c"]} />);
-    expect(screen.queryByLabelText("Previous page")).toBeNull();
-    expect(screen.queryByLabelText("Next page")).toBeNull();
+  it("hides pagination (but reserves the row) when words fit on one page", () => {
+    const { container } = render(<WordList found={["a", "b", "c"]} />);
+    // The nav row is always rendered so the box height doesn't shift;
+    // it's just visually hidden + buttons disabled when only one page.
+    const nav = container.querySelector(".WordList-nav");
+    expect(nav).not.toBeNull();
+    expect(nav.getAttribute("aria-hidden")).toBe("true");
+    expect(nav.classList.contains("is-hidden")).toBe(true);
+    expect(screen.getByLabelText("Previous page")).toBeDisabled();
+    expect(screen.getByLabelText("Next page")).toBeDisabled();
   });
 
   it("paginates when there are more words than fit on a page", async () => {
     const user = userEvent.setup();
-    // 49 unique words → 2 pages with PAGE_SIZE 48
+    // 49 unique words; pass pageSize=48 explicitly so the test doesn't
+    // depend on layout measurement (jsdom has no real layout).
     const words = Array.from({ length: 49 }, (_, i) =>
       String.fromCharCode(97 + Math.floor(i / 26)) +
       String.fromCharCode(97 + (i % 26)) +
       "word",
     );
-    render(<WordList found={words} />);
+    render(<WordList found={words} pageSize={48} />);
 
     // page 1: 48 items
     expect(screen.getAllByRole("listitem")).toHaveLength(48);
@@ -112,5 +119,11 @@ describe("WordList", () => {
     await user.click(screen.getByLabelText("Previous page"));
     expect(screen.getAllByRole("listitem")).toHaveLength(48);
     expect(screen.getByText("1 / 2")).toBeInTheDocument();
+  });
+
+  it("respects an explicit pageSize override", () => {
+    render(<WordList found={["a", "b", "c", "d", "e"]} pageSize={2} />);
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByText("1 / 3")).toBeInTheDocument();
   });
 });
