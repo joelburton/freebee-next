@@ -1,0 +1,34 @@
+# dependencies
+node_modules/
+.pnp.*
+
+# build output
+.next/
+.turbo/
+out/
+build/
+dist/
+
+# test
+coverage/
+
+# env
+.env
+.env*.local
+
+# logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# editor / OS
+.DS_Store
+*~
+*.swp
+.idea/
+.vscode/
+
+# project-specific (private notes — not for the public repo)
+CLAUDE.md
+.claude
